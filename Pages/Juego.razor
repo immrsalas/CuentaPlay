@@ -1,0 +1,103 @@
+@page "/juego"
+@implements IDisposable
+
+<h1>Mini juego contra tiempo</h1>
+<p class="muted">Clasifica la cuenta contable antes de que se acabe el tiempo.</p>
+
+<div class="card game-card">
+    @if (!jugando && !terminado)
+    {
+        <h2>Clasifica la cuenta</h2>
+        <p>Tendrás 30 segundos. Cada respuesta correcta suma 1 punto.</p>
+        <button class="button" @onclick="Iniciar">Iniciar juego</button>
+    }
+
+    @if (jugando)
+    {
+        <div class="game-top">
+            <span>⏱ Tiempo: @tiempo</span>
+            <span>⭐ Puntaje: @puntaje</span>
+        </div>
+        <h2>@cuentaActual.Nombre</h2>
+        <div class="options">
+            @foreach (var tipo in tipos)
+            {
+                <button class="option" @onclick="() => Clasificar(tipo)">@tipo</button>
+            }
+        </div>
+        <p class="feedback">@mensaje</p>
+    }
+
+    @if (terminado)
+    {
+        <h2>Juego terminado</h2>
+        <p class="big-score">Puntaje: @puntaje</p>
+        <p>@(puntaje >= 8 ? "Excelente clasificación de cuentas." : "Buen intento. Repasa las cuentas y vuelve a jugar.")</p>
+        <button class="button" @onclick="Reiniciar">Jugar otra vez</button>
+    }
+</div>
+
+@code {
+    private List<string> tipos = new() { "Activo", "Pasivo", "Capital", "Ingreso", "Gasto" };
+    private Cuenta cuentaActual = BancoDatos.Cuentas[0];
+    private Random random = new();
+    private int tiempo = 30;
+    private int puntaje = 0;
+    private bool jugando = false;
+    private bool terminado = false;
+    private string mensaje = "";
+    private System.Timers.Timer? timer;
+
+    private void Iniciar()
+    {
+        tiempo = 30; puntaje = 0; jugando = true; terminado = false; mensaje = "";
+        NuevaCuenta();
+        timer = new System.Timers.Timer(1000);
+        timer.Elapsed += async (_, _) =>
+        {
+            if (tiempo > 0) tiempo--;
+            if (tiempo <= 0) Finalizar();
+            await InvokeAsync(StateHasChanged);
+        };
+        timer.Start();
+    }
+
+    private void Clasificar(string tipo)
+    {
+        if (tipo == cuentaActual.Tipo)
+        {
+            puntaje++;
+            mensaje = "Correcto ✅";
+        }
+        else
+        {
+            mensaje = $"Incorrecto ❌ Era {cuentaActual.Tipo}";
+        }
+        NuevaCuenta();
+    }
+
+    private void NuevaCuenta()
+    {
+        cuentaActual = BancoDatos.Cuentas[random.Next(BancoDatos.Cuentas.Count)];
+    }
+
+    private void Finalizar()
+    {
+        jugando = false;
+        terminado = true;
+        timer?.Stop();
+    }
+
+    private void Reiniciar()
+    {
+        terminado = false;
+        jugando = false;
+        puntaje = 0;
+        tiempo = 30;
+    }
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+    }
+}

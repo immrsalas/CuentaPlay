@@ -1,0 +1,13 @@
+@page "/lecciones"
+
+<h1>Lecciones</h1>
+<p class="muted">Lee los temas principales antes de pasar al quiz.</p>
+
+@foreach (var item in BancoDatos.Lecciones)
+{
+    <article class="card lesson">
+        <h2>@item.Titulo</h2>
+        <p>@item.Explicacion</p>
+        <div class="example"><b>Ejemplo:</b> @item.Ejemplo</div>
+    </article>
+}
